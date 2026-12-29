@@ -33,12 +33,15 @@ body{background:radial-gradient(120% 80% at 20% 0%,var(--bg-2),var(--bg) 60%) fi
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 
-.app{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;height:100%;padding-block:20px;padding-inline:max(16px,2cqw);max-width:1500px;margin:0 auto}
+.app{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;height:100%;--py:20px;padding-block:var(--py);padding-inline:max(16px,2cqw);max-width:1500px;margin:0 auto}
 
 /* ---------- Rack ---------- */
 .rack-col{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0}
 /* rack bg wird vom Rahmen verdeckt */
-.rack{--wl:14%;--wr:14%;--wt:3.6%;--wb:4.6%;container-type:size;position:relative;height:calc((100% - 36px) * var(--hf,1));max-height:1000px;aspect-ratio:var(--ar,.34);border-radius:6px;
+/* Höhe und Breite aus der Anzeigefläche (cqh) statt in Prozent: Mit Prozenthöhe ist die Breite beim Bestimmen der
+   auto-Spalte noch unbekannt; nicht jeder Browser rechnet nach, dann liegt das Rack über der Übersicht.
+   46px = Abstand + Knöpfe unter dem Rack */
+.rack{--wl:14%;--wr:14%;--wt:3.6%;--wb:4.6%;container-type:size;position:relative;--rh:min(1000px,100cqh - 2 * var(--py) - 46px,(100cqh - 2 * var(--py) - 36px) * var(--hf,1));height:var(--rh);width:calc(var(--rh) * var(--ar,.34));max-height:1000px;aspect-ratio:var(--ar,.34);border-radius:6px;
   background:linear-gradient(90deg,var(--steel-3),var(--steel-1) 8%,var(--steel-2) 50%,var(--steel-1) 92%,var(--steel-3));
   box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.6)}
 .rack::after{content:"";position:absolute;left:4%;right:4%;bottom:-10px;height:10px;background:linear-gradient(#45484d,#1b1c1f);border-radius:0 0 3px 3px}
@@ -434,7 +437,7 @@ button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 }
 /* Kompakt für niedrige Displays (z. B. 7" mit 125 % Zoom = 1024 × 576) */
 @container rd (max-height:640px){
-  .app{gap:16px;padding-block:12px}
+  .app{gap:16px;--py:12px}
   .panel{gap:10px}
   .ov,.dgrid{gap:10px}
   .card{padding:12px 14px;border-radius:16px}
@@ -559,7 +562,7 @@ button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
 @container rd (max-height:640px){.fnote{display:none}.fn .ic{width:36px;height:36px}.fn.bat .ic{width:44px;height:36px}.fn.conv .ic{width:34px;height:34px}.fw{margin-top:17px}}
 /* Sehr niedrige Displays (offizielles 7" mit 800 × 480) */
 @container rd (max-height:520px){
-  .app{gap:12px;padding-block:8px;padding-inline:10px}
+  .app{gap:12px;--py:8px;padding-inline:10px}
   .panel,.ov,.dgrid{gap:8px}
   .card{padding:10px 12px;border-radius:14px}
   .card h2{margin-bottom:6px;font-size:11px}
