@@ -104,3 +104,12 @@ async def test_remove_stale_devices(hass: HomeAssistant, device_registry: dr.Dev
 
     left = {i for d in dr.async_entries_for_config_entry(device_registry, entry.entry_id) for i in d.identifiers}
     assert left == {(DOMAIN, "kept")}
+
+
+async def test_rack_temperature_sensors(store: RackStore) -> None:
+    rack = {"id": "r1", "name": "Rack", "temp_sensors": ["sensor.rack_top", "sensor.rack_bottom"]}
+
+    assert store.save(rack)["temp_sensors"] == ["sensor.rack_top", "sensor.rack_bottom"]
+    assert "temp_sensors" not in store.save({"id": "r2", "name": "Rack 2"})
+    with pytest.raises(vol.Invalid):
+        store.save({**rack, "temp_sensors": [f"sensor.t{i}" for i in range(5)]})

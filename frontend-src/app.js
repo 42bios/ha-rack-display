@@ -511,12 +511,14 @@ function createApp(ROOT, WRAP) {
     const warnMsgs = active.flatMap(d => (d.msgs || []).filter(m => m[0] !== "ok").map(m => ({ d, m }))).sort((a, b) => (b.m[0] === "alert") - (a.m[0] === "alert"));
     const temps = DEVICES.filter(d => !d.passive).map(d => ({ d, t: d.sys?.temp ?? d.temp })).filter(x => x.t != null).sort((a, b) => b.t - a.t);
     const hot = temps[0];
+    // Raumluft im Rack: eigene Sensoren (Editor → Rack), ohne Grenzwerte
+    const rackT = (RAW?.temp_sensors || []).filter(id => st(id)).slice(0, 4).map(id => ({ id, name: st(id).attributes.friendly_name || id, ...valueOf(id) }));
     const chipT = !hot ? "off" : hot.t >= TEMP_ALERT ? "alert" : hot.t >= TEMP_WARN ? "warn" : "ok";
     const lv = ups?.flow.batt, rt = ups?.flow.runtime, bc = lv == null ? "var(--fill-2)" : lv < 20 ? "var(--red)" : lv < 50 ? "var(--orange)" : "var(--green)";
     const powerVals = HS(pdu?.R?.power, total || 0);
     const gw = DEVICES.find(d => d.ports && d.facts?.some(f => f[0] === TR("latency")));
     const poeSw = DEVICES.find(d => d.poe);
-    return { active, bc, cap, chipT, eId, eNow, eStart, gw, hot, lv, other, pct, pdu, poeSw, powerVals, powered, rt, segs, temps, today, total, ups, warnMsgs };
+    return { active, bc, cap, chipT, eId, eNow, eStart, gw, hot, lv, other, pct, pdu, poeSw, powerVals, powered, rackT, rt, segs, temps, today, total, ups, warnMsgs };
   }
   // Energiekosten (nur mit Strompreis im Rack: power.price in €/kWh oder power.price_entity); Monat = heutiger Verbrauch hochgerechnet
   function energyCost(kwhToday) {
@@ -544,8 +546,10 @@ function createApp(ROOT, WRAP) {
       <div class="ov-chart"><div class="ov-leg"><span><i style="background:var(--blue)"></i>${TR("power_24_h")}</span><span>Ø ${fmt(Math.round(powerVals.reduce((a, b) => a + b, 0) / powerVals.length))} W · ${TR("peak")} ${fmt(Math.round(Math.max(...powerVals)))} W</span></div>
         ${lazy((W, H) => { const lo = Math.min(...powerVals) * .9, hi = Math.max(...powerVals) * 1.08 || 1; return chartMulti([{ v: powerVals, color: css("--blue"), fill: true }], { lo, hi, W, H }); })}</div>
     </section>`; }
-  function ovTemp(v) { const { active, bc, cap, chipT, eId, eNow, eStart, gw, hot, lv, other, pct, pdu, poeSw, powerVals, powered, rt, segs, temps, today, total, ups, warnMsgs } = v; return `<section class="card en th3">
-      <h2>${TR("temperature")} <span class="chip ${chipT}" style="text-transform:none;letter-spacing:0"><i></i>${chipT === "alert" ? TR("too_hot") : chipT === "warn" ? "Warm" : chipT === "off" ? TR("no_values") : "Normal"}</span></h2>
+  const rackRows = L => L.length ? `<span class="zh">${TR("rack_sensor")}</span><span class="zh">${TR("temperature")}</span>
+        ${L.map(x => `<span class="zn ${x.name.length > 16 ? "long" : ""}" title="${x.name}">${x.name}</span><b>${x.v}${x.u ? " " + x.u : ""}</b>`).join("")}` : "";
+  function ovTemp(v) { const { active, bc, cap, chipT, eId, eNow, eStart, gw, hot, lv, other, pct, pdu, poeSw, powerVals, powered, rackT, rt, segs, temps, today, total, ups, warnMsgs } = v; return `<section class="card en th3">
+      <h2>${TR("temperature")} ${!hot && rackT.length ? "" : `<span class="chip ${chipT}" style="text-transform:none;letter-spacing:0"><i></i>${chipT === "alert" ? TR("too_hot") : chipT === "warn" ? "Warm" : chipT === "off" ? TR("no_values") : "Normal"}</span>`}</h2>
       ${hot ? `<div class="en-head">
         <div class="en-big">${fmt(hot.t)}<small>°C</small></div>
         <div class="en-today"><b>${hot.d.name}</b><span>${TR("warmest_device")}</span></div>
@@ -554,11 +558,12 @@ function createApp(ROOT, WRAP) {
         <i class="tz ok" style="width:${tpd(TEMP_WARN)}%"></i><i class="tz warn" style="width:${tpd(TEMP_ALERT) - tpd(TEMP_WARN)}%"></i><i class="tz alert" style="width:${100 - tpd(TEMP_ALERT)}%"></i>
         <em class="tmark out" style="left:${tpd(hot.t)}%"></em>
       </div>
-      <div class="en-scale"><span>${TR("device_temperatures_no_rack_sensors")}</span><span>${TR("limit_n", `${TEMP_WARN} °C`)}</span></div>
+      <div class="en-scale"><span>${TR(rackT.length ? "device_temperatures" : "device_temperatures_no_rack_sensors")}</span><span>${TR("limit_n", `${TEMP_WARN} °C`)}</span></div>
       <div class="ztab dev">
-        <span class="zh">${TR("device")}</span><span class="zh">${TR("temperature")}</span>
-        ${temps.slice(0, 6).map(({ d, t }) => `<button class="zn ${d.name.length > 16 ? "long" : ""}" data-id="${selOf(d)}" title="${d.name}">${d.name}</button><b style="color:${t >= TEMP_ALERT ? "var(--red)" : t >= TEMP_WARN ? "var(--warn-ink)" : "var(--label)"}">${fmt(t)} °C</b>`).join("")}
-      </div>` : `<p class="note">${TR("no_temperature_values_available")}</p>`}
+        ${rackRows(rackT)}
+        <span class="zh ${rackT.length ? "dv l" : ""}">${TR("device")}</span><span class="zh ${rackT.length ? "dv" : ""}">${TR("temperature")}</span>
+        ${temps.slice(0, 6 - rackT.length).map(({ d, t }) => `<button class="zn ${d.name.length > 16 ? "long" : ""}" data-id="${selOf(d)}" title="${d.name}">${d.name}</button><b style="color:${t >= TEMP_ALERT ? "var(--red)" : t >= TEMP_WARN ? "var(--warn-ink)" : "var(--label)"}">${fmt(t)} °C</b>`).join("")}
+      </div>` : rackT.length ? `<div class="ztab dev">${rackRows(rackT)}</div>` : `<p class="note">${TR("no_temperature_values_available")}</p>`}
     </section>`; }
   function ovHints(v) { const { active, bc, cap, chipT, eId, eNow, eStart, gw, hot, lv, other, pct, pdu, poeSw, powerVals, powered, rt, segs, temps, today, total, ups, warnMsgs } = v; return `${warnMsgs.length ? `<section class="card wide hints"><h2><span>${TR("notices")} <i class="cnt ${warnMsgs.some(x => x.m[0] === "alert") ? "alert" : ""}">${warnMsgs.length}</i></span>${warnMsgs.length > 2 ? `<em>${TR("n_more_2", warnMsgs.length - 2)}</em>` : ""}</h2><div class="hint-grid">
       ${warnMsgs.slice(0, 2).map(({ d, m }) => `<button class="hint ${m[0]}" data-id="${selOf(d)}">
@@ -1583,7 +1588,7 @@ function createApp(ROOT, WRAP) {
   function computeWatch() {
     WATCH = [...new Set(RAW.devices.flatMap(r => r.map ? [...Object.values(r.map.roles), ...r.map.problems, ...r.map.disks, ...Object.values(r.map.outlets),
       ...r.map.ports.flatMap(p => [p.speed, p.poe, p.rx, p.tx]), ...(r.map.cameras || [])] : []).concat(
-      RAW.devices.flatMap(r => JSON.stringify(r.blocks || []).match(/\b(sensor|binary_sensor|switch|device_tracker)\.[a-z0-9_]+/g) || []),RAW.wled?.entity_id || [], [...LIVE_WATCH]).filter(Boolean))];
+      RAW.devices.flatMap(r => JSON.stringify(r.blocks || []).match(/\b(sensor|binary_sensor|switch|device_tracker)\.[a-z0-9_]+/g) || []),RAW.wled?.entity_id || [], RAW.temp_sensors || [], [...LIVE_WATCH]).filter(Boolean))];
     seen = [];
   }
   let lastRender = 0, pending = null;

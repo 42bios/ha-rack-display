@@ -742,6 +742,8 @@ button,.hit,.port{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 .facts4{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .ztab.dev{grid-template-columns:minmax(0,1fr) auto !important}
 .ztab.dev b{text-align:right}
+.ztab.dev .zh.dv{margin-top:6px}
+.ztab.dev .zh.dv.l{text-align:left}
 /* Integration: ohne Verbraucherliste ist im Kompaktmodus Platz für den Verlauf */
 @container rd (max-height:640px){.ov .en:not(.th3) .ov-chart{display:flex}.ov .en:not(.th3) .ov-chart.nochart{display:none}}
 .hic{background:var(--yellow);color:#3a2c00}

@@ -351,6 +351,10 @@ class RackDisplayEditor extends HTMLElement {
       <div class="row2"><label class="f">${TR("electricity_price_kwh")}<input type="number" min="0" step="0.001" data-power="price" value="${esc(this.rack.power?.price ?? "")}" placeholder="${TR("e_g_0_30")}"></label>
       <label class="f">${TR("or_price_entity")}<input list="priceents" data-power-ent="price_entity" value="${esc(this.rack.power?.price_entity || "")}" placeholder="sensor.…"></label></div>
       <datalist id="priceents">${Object.keys(this._hass.states).filter(id => id.startsWith("sensor.") && /€|eur|ct|price|preis|tarif/i.test(id + " " + (this._hass.states[id].attributes.unit_of_measurement || ""))).slice(0, 200).map(id => `<option value="${esc(id)}">${esc(this._hass.states[id].attributes.friendly_name || "")}</option>`).join("")}</datalist>
+      ${(() => { const S = this._hass.states, T = this.rack.temp_sensors || [], rows = [...T, ""].slice(0, 4);
+        return `${rows.map((id, i) => `<label class="f" style="margin-bottom:6px">${i ? "" : TR("rack_temperature_sensors")}<input list="tempents" data-rack-temp="${i}" value="${esc(id)}" placeholder="sensor.…" aria-label="${TR("rack_temperature_sensors")} ${i + 1}"></label>`).join("")}
+          <p class="hint" style="margin:0 0 10px">${TR("temperatures_inside_the_rack_shown_in_the")}</p>
+          <datalist id="tempents">${Object.keys(S).filter(id => id.startsWith("sensor.") && (S[id].attributes.device_class === "temperature" || /^°[CF]$/.test(S[id].attributes.unit_of_measurement || ""))).sort().map(id => `<option value="${esc(id)}">${esc(S[id].attributes.friendly_name || "")}</option>`).join("")}</datalist>`; })()}
       <div class="ft" style="margin:4px 0 10px;padding:0;border:0;gap:8px"><button class="btn" data-act="export" title="${TR("save_the_rack_with_devices_popups_and_settings")}">${TR("export")}</button><span class="btn upl">${TR("import")}<input type="file" accept="application/json,.json" data-import></span></div>
       <label class="chk"><input type="checkbox" data-rack-flag="entities" ${this.rack.entities !== false ? "checked" : ""}><span>${TR("create_ha_entities")}<small class="hint" style="display:block;margin:0">${TR("state_faults_warnings_hottest_device_for")}</small></span></label>`, TR("n_u", this.rack.units))}
       ${sec("door", TR("door_labels"), `<div class="row2"><label class="f">${TR("badge")}<input data-style="badge" value="${esc(s.badge)}" placeholder="${TR("e_g_company_name")}"></label>
@@ -714,6 +718,11 @@ class RackDisplayEditor extends HTMLElement {
     root.addEventListener("change", e => {
       const t = e.target;
       if (t.dataset.rack === "units") { this.renderMid(); return; }
+      if (t.dataset.rackTemp) {   // geleertes Feld entfernt den Sensor
+        const L = [...(this.rack.temp_sensors || [])]; L[+t.dataset.rackTemp] = t.value.trim();
+        const next = [...new Set(L.filter(Boolean))]; if (next.length) this.rack.temp_sensors = next; else delete this.rack.temp_sensors;
+        this.changed(); this.renderLeft(); return;
+      }
       if (t.dataset.blkOpt) { const [i, k] = t.dataset.blkOpt.split(":"), b = this.blocks(this.dev())[+i]; if (t.value) b[k] = t.value; else delete b[k]; this.changed(); return; }
       if (t.dataset.blkFlag) { const [i, k] = t.dataset.blkFlag.split(":"), b = this.blocks(this.dev())[+i]; if (t.checked) b[k] = true; else delete b[k]; this.changed(); return; }
       if (t.dataset.devOpt) { const d = this.dev(); d.options ||= {}; if (t.checked) d.options[t.dataset.devOpt] = true; else delete d.options[t.dataset.devOpt]; this.changed(); this.renderSheet(); return; }
