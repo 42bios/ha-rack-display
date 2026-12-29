@@ -49,6 +49,8 @@ RACK_SCHEMA = vol.Schema(
         vol.Optional("zones", default=list): [dict],
         vol.Optional("power", default=dict): dict,
         vol.Optional("wled", default=dict): dict,
+        # Temperatursensoren im Rack (Raumluft), Anzeige in der Übersicht
+        vol.Optional("temp_sensors"): vol.All([cv.string], vol.Length(max=4)),
         vol.Optional("devices", default=list): [DEVICE_SCHEMA],
         vol.Optional("entities", default=True): bool,
     },
