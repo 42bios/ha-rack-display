@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# Home Assistant 2026.10 pins 7.1.2; the test package patches a function that newer versions no longer have
+habluetooth<8
